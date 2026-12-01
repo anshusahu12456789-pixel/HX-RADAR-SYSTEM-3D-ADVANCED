@@ -1,14 +1,14 @@
 
 # HX RADAR SYSTEM 3D — Asset Library
 
-This folder contains the 3D models and texture files used by the application.
+This folder contains the realistic 3D models and Earth textures used by the application.
 
 ## Required folder structure
 
 assets/
 ├── models/
 │   ├── satellite.glb
-│   └── fighter-aircraft.glb
+│   └── f16-fighting-falcon.glb
 └── textures/
     ├── earth-day.jpg
     ├── earth-clouds.png
@@ -18,8 +18,8 @@ assets/
 
 ## Earth textures
 
-The Earth texture set should provide:
-- Daytime surface with detailed continents and oceans.
+Required features:
+- Detailed continents and oceans.
 - Cloud coverage with transparency.
 - Night-time city lights.
 - Surface normal details.
@@ -35,25 +35,27 @@ Preferred features:
 - Realistic metallic materials.
 - Separate parts where practical for animation.
 
-## Fighter aircraft model
+## F-16 Fighting Falcon model
 
+Required file: f16-fighting-falcon.glb
 Required format: GLB or glTF.
 
-Preferred features:
-- Detailed aircraft fuselage.
-- Wings and tail surfaces.
+Preferred visual features:
+- Recognisable F-16 aircraft shape.
+- Detailed fuselage, wings and tail.
 - Cockpit and engine details.
 - Realistic materials and proportions.
 
+The model is for visual and educational display.
+
 ## Asset licensing
 
-Only use assets that permit the intended project use.
-Keep the original author, source URL and license information
-with each downloaded asset.
+Use only models and textures whose licenses permit this project.
+Record the original author, source URL and license.
 
 ## Important
 
 This README describes the required files. It does not contain
-the actual 3D models or textures. The application must load
-the real asset files before those models can appear in the scenes.
+the actual 3D models or textures. The models must be added
+before they can appear in the application.
   
