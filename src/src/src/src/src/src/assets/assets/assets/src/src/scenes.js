@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { loadAllSceneAssets } from './scene-assets.js';
 
-const sceneObjects = {
+const objects = {
   earth: null,
   clouds: null,
   satellite: null,
@@ -10,15 +10,17 @@ const sceneObjects = {
   aircraft: null
 };
 
-const sceneViews = {};
+const views = {};
 let animationStarted = false;
 let earthDirection = 0;
 let aircraftDirection = 0;
 let aircraftZoom = 0;
 let satelliteAngle = 0;
+let aircraftTargetY = 0;
+let aircraftTargetX = 0;
 
-function createRenderer(containerId, background) {
-  const container = document.getElementById(containerId);
+function createRenderer(id, background) {
+  const container = document.getElementById(id);
   if (!container) return null;
 
   const scene = new THREE.Scene();
@@ -42,27 +44,20 @@ function createRenderer(containerId, background) {
 
   container.replaceChildren(renderer.domElement);
 
-  sceneViews[containerId] = {
-    container: container,
-    scene: scene,
-    camera: camera,
-    renderer: renderer
-  };
-
-  return sceneViews[containerId];
+  views[id] = { container, scene, camera, renderer };
+  return views[id];
 }
 
 function addLighting(scene) {
-  const ambient = new THREE.AmbientLight(0xffffff, 1.5);
-  scene.add(ambient);
+  scene.add(new THREE.AmbientLight(0xffffff, 1.5));
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
-  keyLight.position.set(5, 4, 6);
-  scene.add(keyLight);
+  const sunlight = new THREE.DirectionalLight(0xffffff, 2.5);
+  sunlight.position.set(5, 4, 6);
+  scene.add(sunlight);
 
-  const rimLight = new THREE.PointLight(0x00ff88, 18, 20);
-  rimLight.position.set(-4, 2, -3);
-  scene.add(rimLight);
+  const rim = new THREE.PointLight(0x00ff88, 18, 20);
+  rim.position.set(-4, 2, -3);
+  scene.add(rim);
 }
 
 function createEarthScene() {
@@ -72,32 +67,26 @@ function createEarthScene() {
   view.camera.position.set(0, 0, 4.2);
   addLighting(view.scene);
 
-  const earthGeometry = new THREE.SphereGeometry(1.25, 96, 96);
-
-  const earthMaterial = new THREE.MeshStandardMaterial({
-    color: 0x245c83,
-    roughness: 0.9,
-    metalness: 0.05
-  });
-
-  const earth = new THREE.Mesh(earthGeometry, earthMaterial);
-  view.scene.add(earth);
-  sceneObjects.earth = earth;
-
-  const cloudMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.22,
-    depthWrite: false
-  });
-
-  const clouds = new THREE.Mesh(
-    new THREE.SphereGeometry(1.27, 96, 96),
-    cloudMaterial
+  objects.earth = new THREE.Mesh(
+    new THREE.SphereGeometry(1.25, 96, 96),
+    new THREE.MeshStandardMaterial({
+      color: 0x245c83,
+      roughness: 0.9,
+      metalness: 0.05
+    })
   );
+  view.scene.add(objects.earth);
 
-  view.scene.add(clouds);
-  sceneObjects.clouds = clouds;
+  objects.clouds = new THREE.Mesh(
+    new THREE.SphereGeometry(1.27, 96, 96),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false
+    })
+  );
+  view.scene.add(objects.clouds);
 
   const atmosphere = new THREE.Mesh(
     new THREE.SphereGeometry(1.32, 96, 96),
@@ -108,7 +97,6 @@ function createEarthScene() {
       side: THREE.BackSide
     })
   );
-
   view.scene.add(atmosphere);
 }
 
@@ -123,7 +111,6 @@ function createSatelliteFallback() {
       roughness: 0.3
     })
   );
-
   group.add(body);
 
   const panelMaterial = new THREE.MeshStandardMaterial({
@@ -137,7 +124,6 @@ function createSatelliteFallback() {
       new THREE.BoxGeometry(0.75, 0.035, 0.32),
       panelMaterial
     );
-
     panel.position.x = side * 0.52;
     group.add(panel);
   });
@@ -146,6 +132,9 @@ function createSatelliteFallback() {
 }
 
 function createSatelliteOrbit() {
+  const view = views.earth;
+  if (!view) return;
+
   const orbit = new THREE.Mesh(
     new THREE.TorusGeometry(1.85, 0.006, 8, 128),
     new THREE.MeshBasicMaterial({
@@ -156,13 +145,11 @@ function createSatelliteOrbit() {
   );
 
   orbit.rotation.x = Math.PI / 2.4;
-  sceneViews.earth.scene.add(orbit);
+  view.scene.add(orbit);
 
-  const satellite = createSatelliteFallback();
-  satellite.scale.setScalar(0.55);
-  sceneViews.earth.scene.add(satellite);
-
-  sceneObjects.satellite = satellite;
+  objects.satellite = createSatelliteFallback();
+  objects.satellite.scale.setScalar(0.55);
+  view.scene.add(objects.satellite);
 }
 
 function createRadarScene() {
@@ -172,43 +159,60 @@ function createRadarScene() {
   view.camera.position.set(0, 0, 5);
   addLighting(view.scene);
 
-  const ringMaterial = new THREE.MeshBasicMaterial({
-    color: 0x00ff88,
-    transparent: true,
-    opacity: 0.65
-  });
-
   [0.65, 1.25, 1.85, 2.4].forEach(function (radius) {
-    const ring = new THREE.Mesh(
+    view.scene.add(new THREE.Mesh(
       new THREE.TorusGeometry(radius, 0.009, 8, 128),
-      ringMaterial
-    );
-
-    view.scene.add(ring);
+      new THREE.MeshBasicMaterial({
+        color: 0x00ff88,
+        transparent: true,
+        opacity: 0.65
+      })
+    ));
   });
 
-  const beamGroup = new THREE.Group();
+  objects.radarBeam = new THREE.Group();
 
-  const beam = new THREE.Mesh(
+  objects.radarBeam.add(new THREE.Mesh(
     new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(0, 0, 0),
       new THREE.Vector3(2.35, 0, 0)
     ]),
-    new THREE.LineBasicMaterial({
-      color: 0x39ff88
-    })
+    new THREE.LineBasicMaterial({ color: 0x39ff88 })
+  ));
+
+  view.scene.add(objects.radarBeam);
+}
+
+function createAircraftFallback() {
+  const group = new THREE.Group();
+
+  const material = new THREE.MeshStandardMaterial({
+    color: 0x87969e,
+    metalness: 0.65,
+    roughness: 0.4
+  });
+
+  const body = new THREE.Mesh(
+    new THREE.ConeGeometry(0.38, 2.5, 12),
+    material
   );
+  body.rotation.x = Math.PI / 2;
+  group.add(body);
 
-  beamGroup.add(beam);
-  view.scene.add(beamGroup);
-  sceneObjects.radarBeam = beamGroup;
-
-  const center = new THREE.Mesh(
-    new THREE.CircleGeometry(0.07, 32),
-    new THREE.MeshBasicMaterial({ color: 0x39ff88 })
+  const wings = new THREE.Mesh(
+    new THREE.BoxGeometry(2.7, 0.07, 0.65),
+    material
   );
+  group.add(wings);
 
-  view.scene.add(center);
+  const tail = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 0.06, 0.35),
+    material
+  );
+  tail.position.z = 0.9;
+  group.add(tail);
+
+  return group;
 }
 
 function createAircraftScene() {
@@ -218,63 +222,8 @@ function createAircraftScene() {
   view.camera.position.set(0, 0.5, 5);
   addLighting(view.scene);
 
-  const fallback = new THREE.Group();
-
-  const body = new THREE.Mesh(
-    new THREE.ConeGeometry(0.38, 2.5, 12),
-    new THREE.MeshStandardMaterial({
-      color: 0x87969e,
-      metalness: 0.65,
-      roughness: 0.4
-    })
-  );
-
-  body.rotation.x = Math.PI / 2;
-  fallback.add(body);
-
-  const wingMaterial = new THREE.MeshStandardMaterial({
-    color: 0x647780,
-    metalness: 0.6,
-    roughness: 0.45
-  });
-
-  const wings = new THREE.Mesh(
-    new THREE.BoxGeometry(2.7, 0.07, 0.65),
-    wingMaterial
-  );
-
-  fallback.add(wings);
-
-  const tail = new THREE.Mesh(
-    new THREE.BoxGeometry(1.1, 0.06, 0.35),
-    wingMaterial
-  );
-
-  tail.position.z = 0.9;
-  fallback.add(tail);
-
-  view.scene.add(fallback);
-  sceneObjects.aircraft = fallback;
-}
-
-function applyEarthTextures(textures) {
-  if (!textures || !sceneObjects.earth) return;
-
-  const surface = textures.surface || textures.day;
-  const clouds = textures.clouds;
-
-  if (surface) {
-    surface.colorSpace = THREE.SRGBColorSpace;
-    sceneObjects.earth.material.map = surface;
-    sceneObjects.earth.material.color.set(0xffffff);
-    sceneObjects.earth.material.needsUpdate = true;
-  }
-
-  if (clouds && sceneObjects.clouds) {
-    clouds.colorSpace = THREE.SRGBColorSpace;
-    sceneObjects.clouds.material.map = clouds;
-    sceneObjects.clouds.material.needsUpdate = true;
-  }
+  objects.aircraft = createAircraftFallback();
+  view.scene.add(objects.aircraft);
 }
 
 function getModelObject(model) {
@@ -284,25 +233,44 @@ function getModelObject(model) {
   return null;
 }
 
+function applyEarthTextures(textures) {
+  if (!textures || !objects.earth) return;
+
+  const surface = textures.surface || textures.day;
+  const clouds = textures.clouds;
+
+  if (surface) {
+    surface.colorSpace = THREE.SRGBColorSpace;
+    objects.earth.material.map = surface;
+    objects.earth.material.color.set(0xffffff);
+    objects.earth.material.needsUpdate = true;
+  }
+
+  if (clouds) {
+    clouds.colorSpace = THREE.SRGBColorSpace;
+    objects.clouds.material.map = clouds;
+    objects.clouds.material.needsUpdate = true;
+  }
+}
+
 async function loadVisualAssets() {
   try {
     const assets = await loadAllSceneAssets();
-
     applyEarthTextures(assets.earthTextures);
 
     const satellite = getModelObject(assets.satellite);
-    if (satellite && sceneViews.earth) {
-      sceneViews.earth.scene.remove(sceneObjects.satellite);
+
+    if (satellite && views.earth) {
+      views.earth.scene.remove(objects.satellite);
       satellite.scale.multiplyScalar(0.55);
-      sceneViews.earth.scene.add(satellite);
-      sceneObjects.satellite = satellite;
+      views.earth.scene.add(satellite);
+      objects.satellite = satellite;
     }
 
     const aircraft = getModelObject(assets.aircraft);
-    if (aircraft && sceneViews.aircraftScene) {
-      const aircraftView = sceneViews.aircraftScene;
 
-      aircraftView.scene.remove(sceneObjects.aircraft);
+    if (aircraft && views.aircraftScene) {
+      views.aircraftScene.scene.remove(objects.aircraft);
 
       const bounds = new THREE.Box3().setFromObject(aircraft);
       const size = new THREE.Vector3();
@@ -315,8 +283,8 @@ async function loadVisualAssets() {
       }
 
       aircraft.position.set(0, 0, 0);
-      aircraftView.scene.add(aircraft);
-      sceneObjects.aircraft = aircraft;
+      views.aircraftScene.scene.add(aircraft);
+      objects.aircraft = aircraft;
     }
 
     assets.errors.forEach(function (error) {
@@ -328,7 +296,7 @@ async function loadVisualAssets() {
 }
 
 function resizeScenes() {
-  Object.values(sceneViews).forEach(function (view) {
+  Object.values(views).forEach(function (view) {
     const width = view.container.clientWidth;
     const height = view.container.clientHeight;
 
@@ -343,39 +311,40 @@ function resizeScenes() {
 function animate() {
   requestAnimationFrame(animate);
 
-  if (sceneObjects.earth) {
-    sceneObjects.earth.rotation.y += 0.0015 + earthDirection * 0.001;
+  if (objects.earth) {
+    objects.earth.rotation.y += 0.0015 + earthDirection * 0.001;
   }
 
-  if (sceneObjects.clouds) {
-    sceneObjects.clouds.rotation.y += 0.0019 + earthDirection * 0.001;
+  if (objects.clouds) {
+    objects.clouds.rotation.y += 0.0019 + earthDirection * 0.001;
   }
 
-  if (sceneObjects.satellite && sceneViews.earth) {
+  if (objects.satellite) {
     satelliteAngle += 0.008;
-
-    sceneObjects.satellite.position.set(
+    objects.satellite.position.set(
       Math.cos(satelliteAngle) * 1.85,
       Math.sin(satelliteAngle) * 0.72,
       Math.sin(satelliteAngle) * 0.35
     );
-
-    sceneObjects.satellite.rotation.y += 0.015;
+    objects.satellite.rotation.y += 0.015;
   }
 
-  if (sceneObjects.radarBeam) {
-    sceneObjects.radarBeam.rotation.z -= 0.018;
+  if (objects.radarBeam) {
+    objects.radarBeam.rotation.z -= 0.018;
   }
 
-  if (sceneObjects.aircraft) {
-    sceneObjects.aircraft.rotation.y +=
+  if (objects.aircraft) {
+    objects.aircraft.rotation.y +=
       0.006 + aircraftDirection * 0.012;
 
-    sceneObjects.aircraft.rotation.z =
-      Math.sin(Date.now() * 0.0006) * 0.035;
+    objects.aircraft.rotation.x +=
+      (aircraftTargetX - objects.aircraft.rotation.x) * 0.06;
+
+    objects.aircraft.rotation.z +=
+      (aircraftTargetY - objects.aircraft.rotation.z) * 0.06;
   }
 
-  Object.values(sceneViews).forEach(function (view) {
+  Object.values(views).forEach(function (view) {
     view.renderer.render(view.scene, view.camera);
   });
 }
@@ -386,35 +355,33 @@ export function setEarthDirection(direction) {
 
 export function centerEarth() {
   earthDirection = 0;
-  if (sceneObjects.earth) {
-    sceneObjects.earth.rotation.y = 0;
-  }
+  if (objects.earth) objects.earth.rotation.y = 0;
 }
 
 export function setAircraftDirection(direction) {
   aircraftDirection = Math.max(-1, Math.min(1, direction));
+  aircraftTargetY = aircraftDirection * 0.5;
 }
 
 export function centerAircraft() {
   aircraftDirection = 0;
+  aircraftTargetY = 0;
+  aircraftTargetX = 0;
   aircraftZoom = 0;
 
-  if (sceneObjects.aircraft) {
-    sceneObjects.aircraft.rotation.set(0, 0, 0);
+  if (objects.aircraft) {
+    objects.aircraft.rotation.set(0, 0, 0);
   }
 
-  const view = sceneViews.aircraftScene;
-  if (view) {
-    view.camera.position.set(0, 0.5, 5);
-  }
+  const view = views.aircraftScene;
+  if (view) view.camera.position.set(0, 0.5, 5);
 }
 
 export function zoomAircraft(direction) {
-  const view = sceneViews.aircraftScene;
+  const view = views.aircraftScene;
   if (!view) return;
 
   aircraftZoom = Math.max(-2, Math.min(3, aircraftZoom + direction));
-
   view.camera.position.z = 5 + aircraftZoom * 0.7;
 }
 
@@ -438,7 +405,6 @@ export function initScenes() {
 
   animationStarted = true;
   animate();
-
   loadVisualAssets();
 }
   
