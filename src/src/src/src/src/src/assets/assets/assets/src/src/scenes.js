@@ -1,13 +1,20 @@
 
 import * as THREE from 'three';
 import { loadAllSceneAssets } from './scene-assets.js';
+import {
+  createStarfield,
+  createAtmosphereGlow,
+  createSpaceDust
+} from './visual-effects.js';
 
 const objects = {
   earth: null,
   clouds: null,
   satellite: null,
   radarBeam: null,
-  aircraft: null
+  aircraft: null,
+  starfield: null,
+  spaceDust: null
 };
 
 const views = {};
@@ -67,6 +74,9 @@ function createEarthScene() {
   view.camera.position.set(0, 0, 4.2);
   addLighting(view.scene);
 
+  objects.starfield = createStarfield(THREE, view.scene);
+  objects.spaceDust = createSpaceDust(THREE, view.scene);
+
   objects.earth = new THREE.Mesh(
     new THREE.SphereGeometry(1.25, 96, 96),
     new THREE.MeshStandardMaterial({
@@ -88,16 +98,7 @@ function createEarthScene() {
   );
   view.scene.add(objects.clouds);
 
-  const atmosphere = new THREE.Mesh(
-    new THREE.SphereGeometry(1.32, 96, 96),
-    new THREE.MeshBasicMaterial({
-      color: 0x00aaff,
-      transparent: true,
-      opacity: 0.12,
-      side: THREE.BackSide
-    })
-  );
-  view.scene.add(atmosphere);
+  createAtmosphereGlow(THREE, view.scene, 1.32);
 }
 
 function createSatelliteFallback() {
@@ -221,6 +222,7 @@ function createAircraftScene() {
 
   view.camera.position.set(0, 0.5, 5);
   addLighting(view.scene);
+  createStarfield(THREE, view.scene);
 
   objects.aircraft = createAircraftFallback();
   view.scene.add(objects.aircraft);
@@ -327,6 +329,10 @@ function animate() {
       Math.sin(satelliteAngle) * 0.35
     );
     objects.satellite.rotation.y += 0.015;
+  }
+
+  if (objects.spaceDust) {
+    objects.spaceDust.rotation.y += 0.00015;
   }
 
   if (objects.radarBeam) {
