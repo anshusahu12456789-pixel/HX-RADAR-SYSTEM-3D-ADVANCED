@@ -673,5 +673,4 @@ export function initScenes() {
   animate();
 
   loadVisualAssets();
-}
-  
+    }
