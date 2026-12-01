@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#03100b">
+  <meta name="description" content="HX RADAR SYSTEM 3D Advanced Aerospace Monitoring Dashboard">
+  <title>HX RADAR SYSTEM 3D</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">HX</div>
+        <div class="brand-text">
+          <h1>HX RADAR SYSTEM <span>3D</span></h1>
+          <p>ADVANCED AEROSPACE MONITORING SYSTEM</p>
+        </div>
+      </div>
+
+      <div class="system-status">
+        <span class="status-indicator" id="systemStatusIndicator"></span>
+        <span id="systemStatusText">SYSTEM INITIALISING</span>
+      </div>
+
+      <div class="clock-panel">
+        <span class="clock-label">LOCAL TIME</span>
+        <strong id="systemClock">--:--:--</strong>
+      </div>
+    </header>
+
+    <section class="connection-panel panel">
+      <div class="section-heading">
+        <span class="section-index">01</span>
+        <div>
+          <h2>HARDWARE CONNECTION</h2>
+          <p>HC-05 BLUETOOTH / SERIAL INTERFACE</p>
+        </div>
+      </div>
+
+      <div class="connection-controls">
+        <div class="field-group">
+          <label for="comPort">COM PORT</label>
+          <select id="comPort">
+            <option value="">Select COM port</option>
+          </select>
+        </div>
+
+        <button id="refreshPorts" class="control-button secondary-button" type="button">
+          REFRESH PORTS
+        </button>
+
+        <div class="field-group">
+          <label for="baudRate">BAUD RATE</label>
+          <select id="baudRate">
+            <option value="9600">9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200">115200</option>
+          </select>
+        </div>
+
+        <button id="connectButton" class="control-button connect-button" type="button">
+          CONNECT
+        </button>
+
+        <button id="disconnectButton" class="control-button disconnect-button" type="button" disabled>
+          DISCONNECT
+        </button>
+
+        <div class="connection-status" id="connectionStatus" role="status">
+          NOT CONNECTED
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <section class="visual-grid">
+
+        <article class="visual-panel panel earth-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="section-index">02 / PLANETARY VIEW</span>
+              <h2>EARTH & SATELLITE</h2>
+            </div>
+            <span class="live-tag">3D VIEW</span>
+          </div>
+
+          <div class="scene-container" id="earthScene">
+            <div class="scene-loading" id="earthLoading">3D EARTH INITIALISING</div>
+          </div>
+
+          <div class="scene-controls">
+            <button class="control-button" id="earthLeft" type="button">LEFT</button>
+            <button class="control-button" id="earthCenter" type="button">CENTRE</button>
+            <button class="control-button" id="earthRight" type="button">RIGHT</button>
+          </div>
+
+          <div class="scene-caption">
+            <span>EARTH ORBIT</span>
+            <span id="earthSceneStatus">INITIALISING</span>
+          </div>
+        </article>
+
+        <article class="visual-panel panel radar-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="section-index">03 / SENSOR DISPLAY</span>
+              <h2>3D RADAR SYSTEM</h2>
+            </div>
+            <span class="live-tag">SCANNER</span>
+          </div>
+
+          <div class="scene-container radar-container" id="radarScene">
+            <div class="radar-grid">
+              <div class="radar-ring ring-one"></div>
+              <div class="radar-ring ring-two"></div>
+              <div class="radar-ring ring-three"></div>
+              <div class="radar-crosshair"></div>
+              <div class="radar-sweep"></div>
+              <div class="radar-center"></div>
+              <span class="radar-label radar-north">N</span>
+              <span class="radar-label radar-east">E</span>
+              <span class="radar-label radar-south">S</span>
+              <span class="radar-label radar-west">W</span>
+            </div>
+            <div class="radar-readout">
+              <span>SCAN STATUS</span>
+              <strong id="radarStatus">STANDBY</strong>
+            </div>
+          </div>
+
+          <div class="radar-data">
+            <div><span>DISTANCE</span><strong id="radarDistance">-- m</strong></div>
+            <div><span>ANGLE</span><strong id="radarAngle">--°</strong></div>
+            <div><span>MODE</span><strong id="radarMode">WAITING</strong></div>
+          </div>
+        </article>
+
+        <article class="visual-panel panel aircraft-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="section-index">04 / AEROSPACE VIEW</span>
+              <h2>FIGHTER AIRCRAFT</h2>
+            </div>
+            <span class="live-tag">3D MODEL</span>
+          </div>
+
+          <div class="scene-container" id="aircraftScene">
+            <div class="scene-loading" id="aircraftLoading">AIRCRAFT MODEL INITIALISING</div>
+          </div>
+
+          <div class="scene-controls">
+            <button class="control-button" id="aircraftLeft" type="button">LEFT</button>
+            <button class="control-button" id="aircraftCenter" type="button">CENTRE</button>
+            <button class="control-button" id="aircraftRight" type="button">RIGHT</button>
+            <button class="control-button" id="aircraftZoomIn" type="button">ZOOM +</button>
+            <button class="control-button" id="aircraftZoomOut" type="button">ZOOM -</button>
+          </div>
+
+          <div class="scene-caption">
+            <span>AIRCRAFT DISPLAY</span>
+            <span id="aircraftSceneStatus">INITIALISING</span>
+          </div>
+        </article>
+
+      </section>
+
+      <section class="panel analytics-panel">
+        <div class="panel-heading">
+          <div>
+            <span class="section-index">05 / LIVE DATA</span>
+            <h2>ANALYTICAL MONITORING</h2>
+            <p>Sensor history and measured hardware readings</p>
+          </div>
+          <span class="data-source-tag" id="dataSourceStatus">NO HARDWARE DATA</span>
+        </div>
+
+        <div class="analytics-summary">
+          <div class="metric-card">
+            <span>DISTANCE</span>
+            <strong id="metricDistance">--</strong>
+            <small>METRES</small>
+          </div>
+          <div class="metric-card">
+            <span>ANGLE</span>
+            <strong id="metricAngle">--</strong>
+            <small>DEGREES</small>
+          </div>
+          <div class="metric-card">
+            <span>SIGNAL</span>
+            <strong id="metricSignal">--</strong>
+            <small>REPORTED VALUE</small>
+          </div>
+          <div class="metric-card">
+            <span>DETECTIONS</span>
+            <strong id="metricDetections">0</strong>
+            <small>RECEIVED EVENTS</small>
+          </div>
+        </div>
+
+        <div class="chart-grid">
+          <div class="chart-card">
+            <h3>DISTANCE VS TIME</h3>
+            <div class="chart-container">
+              <canvas id="distanceChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>ANGLE VS TIME</h3>
+            <div class="chart-container">
+              <canvas id="angleChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>SIGNAL STRENGTH</h3>
+            <div class="chart-container">
+              <canvas id="signalChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>DETECTION HISTORY</h3>
+            <div class="chart-container">
+              <canvas id="detectionChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <p class="data-notice">
+          Graphs will use received sensor readings. No simulated value is presented as actual hardware data.
+        </p>
+      </section>
+
+      <section class="panel hardware-panel">
+        <div class="panel-heading">
+          <div>
+            <span class="section-index">06 / HARDWARE INTERFACE</span>
+            <h2>DEVICE CONTROLS</h2>
+            <p>Independent LED and buzzer controls</p>
+          </div>
+        </div>
+
+        <div class="hardware-grid">
+          <div class="device-card">
+            <span class="device-indicator red-indicator"></span>
+            <h3>RED LED</h3>
+            <div class="button-pair">
+              <button class="control-button red-button" data-command="LED_RED_ON" type="button">ON</button>
+              <button class="control-button off-button" data-command="LED_RED_OFF" type="button">OFF</button>
+            </div>
+          </div>
+
+          <div class="device-card">
+            <span class="device-indicator green-indicator"></span>
+            <h3>GREEN LED</h3>
+            <div class="button-pair">
+              <button class="control-button green-button" data-command="LED_GREEN_ON" type="button">ON</button>
+              <button class="control-button off-button" data-command="LED_GREEN_OFF" type="button">OFF</button>
+            </div>
+          </div>
+
+          <div class="device-card">
+            <span class="device-indicator yellow-indicator"></span>
+            <h3>YELLOW LED</h3>
+            <div class="button-pair">
+              <button class="control-button yellow-button" data-command="LED_YELLOW_ON" type="button">ON</button>
+              <button class="control-button off-button" data-command="LED_YELLOW_OFF" type="button">OFF</button>
+            </div>
+          </div>
+
+          <div class="device-card">
+            <span class="device-indicator buzzer-indicator"></span>
+            <h3>BUZZER</h3>
+            <div class="button-pair">
+              <button class="control-button blue-button" data-command="BUZZER_ON" type="button">ON</button>
+              <button class="control-button off-button" data-command="BUZZER_OFF" type="button">OFF</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="radar-control-section">
+          <h3>RADAR OPERATION</h3>
+          <div class="radar-control-buttons">
+            <button class="control-button" data-command="SERVO_LEFT" type="button">LEFT</button>
+            <button class="control-button" data-command="SERVO_CENTER" type="button">CENTRE</button>
+            <button class="control-button" data-command="SERVO_RIGHT" type="button">RIGHT</button>
+            <button class="control-button green-button" data-command="SCAN_AUTO" type="button">AUTO SCAN</button>
+            <button class="control-button blue-button" data-command="MODE_MANUAL" type="button">MANUAL MODE</button>
+            <button class="control-button red-button" data-command="STOP" type="button">STOP</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel command-panel">
+        <div class="panel-heading">
+          <div>
+            <span class="section-index">07 / EVENT HISTORY</span>
+            <h2>LAST COMMAND LOG</h2>
+            <p>Connection events and command transmission records</p>
+          </div>
+          <button class="control-button secondary-button" id="clearLog" type="button">CLEAR LOG</button>
+        </div>
+
+        <div class="log-container" id="commandLog" role="log" aria-live="polite">
+          <div class="log-entry">
+            <span class="log-time">SYSTEM</span>
+            <span class="log-message">Dashboard structure loaded. Hardware connection pending.</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="app-footer">
+      <span>HX RADAR SYSTEM 3D</span>
+      <span>EDUCATIONAL AEROSPACE MONITORING PROJECT</span>
+      <span id="footerVersion">VERSION 1.0.0</span>
+    </footer>
+
+  </div>
+
+  <script type="module" src="./src/renderer.js"></script>
+</body>
+</html>
+  
